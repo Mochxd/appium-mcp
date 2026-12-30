@@ -59,5 +59,7 @@ export function withChromedriver(driver: AndroidUiautomator2Driver, native: Driv
       driver.isWebContext()
         ? proxy(elementRoute(id, '/attribute/' + encodeURIComponent(attribute)), 'GET')
         : native.getElementAttribute(id, attribute),
+    // Gestures are sent to UiAutomator2 in screen pixels, but Chromedriver reports CSS pixels.
+    getElementRect: (id) => (driver.isWebContext() ? driver.mobileViewportElementRect(id) : native.getElementRect(id)),
   };
 }

@@ -4,6 +4,8 @@ import type {FastMCP} from 'fastmcp';
 import {setValue} from '../command.js';
 import {adapterFor, deleteDriverSession} from '../drivers/adapter.js';
 import {getSessionId, safeDeleteAllSessions, setSession} from '../session-store.js';
+import {handleDoubleTap, handleLongPress} from '../tools/gestures/handlers/tap.js';
+import type {GestureArgs} from '../tools/gestures/schema.js';
 import orientation from '../tools/interactions/orientation.js';
 
 class AndroidUiautomator2Driver {
@@ -13,6 +15,9 @@ class AndroidUiautomator2Driver {
   proxyCommand = jest.fn(async (_path: string, _method: string, _body: unknown) => 'web');
   getPageSource = jest.fn(async () => 'native');
   getOrientation = jest.fn(async () => 'PORTRAIT');
+  getElementRect = jest.fn(async (_id: string) => ({x: 8, y: 153, width: 192, height: 21}));
+  mobileViewportElementRect = jest.fn(async (_id: string) => ({x: 21, y: 688, width: 504, height: 60}));
+  performActions = jest.fn(async (_actions: unknown) => {});
   setValue = jest.fn();
   getElementScreenshot = jest.fn(async (_id: string) => 'android');
   deleteSession = jest.fn();
@@ -85,6 +90,40 @@ test('Android WebView clears the web element rather than the native view', async
   android.web = true;
   await adapterFor(android as never).clearElement('web/field');
   expect(android.proxyCommand).toHaveBeenCalledWith('/element/web%2Ffield/clear', 'POST', {});
+});
+
+test.each([
+  [true, {x: 273, y: 718}],
+  [false, {x: 104, y: 163}],
+])('Android element gestures use screen coordinates (web context: %s)', async (web, center) => {
+  const android = new AndroidUiautomator2Driver();
+  android.web = web;
+  const result = await handleLongPress(
+    android as never,
+    {
+      action: 'long_press',
+      elementUUID: 'field',
+    } as GestureArgs,
+  );
+  expect(result.isError).toBeFalsy();
+  expect(android.performActions).toHaveBeenCalledWith([
+    expect.objectContaining({actions: expect.arrayContaining([expect.objectContaining(center)])}),
+  ]);
+});
+
+test('an off-screen WebView element fails the gesture instead of touching elsewhere', async () => {
+  const android = new AndroidUiautomator2Driver();
+  android.web = true;
+  android.mobileViewportElementRect.mockRejectedValueOnce(new Error('The element is not visible'));
+  const result = await handleDoubleTap(
+    android as never,
+    {
+      action: 'double_tap',
+      elementUUID: 'field',
+    } as GestureArgs,
+  );
+  expect(result.isError).toBe(true);
+  expect(android.performActions).not.toHaveBeenCalled();
 });
 
 test('remote context commands preserve string IDs and extract IDs from detailed contexts', async () => {

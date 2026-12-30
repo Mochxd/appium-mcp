@@ -345,6 +345,7 @@ describe('embedded UiAutomator2 WebView context: proxies to Chromedriver', () =>
     active: jest.fn(async () => ({ELEMENT: 'native'})),
     getElementScreenshot: jest.fn(async () => 'native png'),
     getElementRect: jest.fn(async () => ({x: 1, y: 2, width: 3, height: 4})),
+    mobileViewportElementRect: jest.fn(async () => ({x: 21, y: 688, width: 504, height: 60})),
     performActions: jest.fn(async () => undefined),
     execute: jest.fn(async () => 'executed'),
     getScreenshot: jest.fn(async () => 'full png'),
@@ -524,9 +525,9 @@ describe('embedded UiAutomator2 WebView context: proxies to Chromedriver', () =>
   // would only see the WebView in CSS pixels and coordinates would be wrong.
   test.each([
     {
-      name: 'getElementRect',
+      name: 'getElementRect (in screen coordinates)',
       run: (d: Driver) => adapterFor(d as never).getElementRect('web-1'),
-      uia2: 'getElementRect',
+      uia2: 'mobileViewportElementRect',
     },
     {name: 'performActions', run: (d: Driver) => adapterFor(d as never).performActions([]), uia2: 'performActions'},
     {name: 'execute', run: (d: Driver) => adapterFor(d as never).execute('mobile: shell', {}), uia2: 'execute'},
